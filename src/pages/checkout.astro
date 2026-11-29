@@ -2,11 +2,120 @@
 import '../styles/global.css';
 import ContactInfo from '../components/Cards/ContactInfo.astro';
 import Confirmation from '../components/Cards/Confirmation.astro';
----
+import CartButton from '../components/CartButton.astro';
+import cloud1 from '../assets/extra/cloud1.png';
+import cloud2 from '../assets/extra/cloud2.png';
+import whitecloud2 from '../assets/extra/whitecloud-2.svg';
+import whitecloud3 from '../assets/extra/whitecloud-3.svg';
+import { contactInfo } from '../libs/contact.js';
 
-<section class="py-[100px]">
-    <div class="container mx-auto flex justify-center">
-        <Confirmation />
+
+export const prerender = false;
+
+let status = "";
+if (Astro.request.method == "POST"){
+    try{
+        const type = Astro.request.headers.get("content-type") ?? "";
+        console.log("POST content-type:", type);
+
+        const data = type.includes("application/json") ? await Astro.request.json() : Object.fromEntries(await Astro.request.formData())
+
+
+        await contactInfo({
+            name: data.fullName,
+            uicEmail: data.uicEmail,
+            email: data.personalEmail,
+            pickupDate: data.pickupDate,
+            order : [
+                {id: 1, is_wearable: "True", name: "WiCS Shirt", price: 45, size: "M"},
+                {id: 2, is_wearable: "False", name: "WiCS Keychain", price: 45, size: "N/A"}
+            ],
+
+        });
+
+        status = "Contact Info Received";
+    }catch (err){
+        console.log("Failed to receive contact info", err);
+        status = "failed request";
+    }
+}
+
+---
+<!-- Main Content -->
+<Layout>
+    <div class="relative isolate overflow-hidden flex flex-col min-h-screen">
+
+        <!-- Clouds -->
+        <img src={cloud1.src} alt="" class="cloud cloud-right" />
+        <img src={cloud2.src} alt="" class="cloud cloud-left" />
+        <img src={whitecloud2.src} alt="" class="cloud whitecloud-left" />
+        <img src={whitecloud3.src} alt="" class="cloud whitecloud-right" />
+
+        <Nav3 />
+        <CartButton />
+
+<!-- Cart Icon -->
+<a
+    href={`${import.meta.env.BASE_URL}cart`}
+    aria-label="Shopping cart"
+    class="fixed top-[50px] right-[5%] z-[99999]
+           flex items-center justify-center
+           w-[60px] h-[60px]
+           bg-pink-300 rounded-2xl shadow-md
+           max-[1050px]:top-[25px] max-[1050px]:right-5"
+>
+    <svg
+        width="30"
+        height="30"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="white"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <circle cx="9" cy="21" r="1" />
+        <circle cx="20" cy="21" r="1" />
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+    </svg>
+
+    <span class="absolute -top-2 -right-2
+                 bg-red-500 text-white text-xs font-bold
+                 rounded-full w-5 h-5
+                 flex items-center justify-center" 
+           id="checkout-cart-count">
+        0
+    </span>
+</a>
+
+        <main class="flex flex-col items-center flex-1
+                     mt-16 sm:mt-20 md:mt-28
+                     px-4 sm:px-6
+                     pt-8 sm:pt-10 md:pt-12
+                     pb-16 sm:pb-24 md:pb-32">
+
+            <!-- Checkout Heading -->
+            <h1 class="font-lora font-semibold text-red-500 text-center
+                       text-2xl xs:text-3xl sm:text-4xl
+                       mb-3 sm:mb-5">
+                Reserve Your Merch
+            </h1>
+
+            <h2 class="font-lora text-red-500 text-center
+                       text-sm xs:text-base sm:text-lg
+                       mb-6 sm:mb-9 md:mb-11">
+                Complete the form below to reserve your items.
+            </h2>
+
+            <!-- Downward Arrow -->
+            <div class="flex justify-center items-center
+                        mb-8 sm:mb-12 md:mb-16">
+                <img
+                    class="w-5 sm:w-6 md:w-7 h-auto"
+                    src={button.src}
+                    alt="Downward arrow"
+                />
+            </div>
 
     </div>
 </section>
