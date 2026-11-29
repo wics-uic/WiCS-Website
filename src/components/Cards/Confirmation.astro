@@ -7,6 +7,7 @@ export interface Props {
 }
 
 const { title = 'Checkout Confirmation' } = Astro.props;
+const merchUrl = `${import.meta.env.BASE_URL}merch`;
 ---
 <div id="confirmation-overlay" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/30 backdrop-blur-sm p-4">
 
@@ -26,7 +27,12 @@ const { title = 'Checkout Confirmation' } = Astro.props;
             receive a confirmation you have <b>1 week</b> to pick up your merch!
             If you don't pick up in 1 week, your order will be revoked.
         </p>
-        <button id="understand-button" class="font-['Raleway'] font-bold text-lg text-white shadow-md shadow-black/50 self-center rounded-full bg-teal-300 px-36">
+        <button
+            id="understand-button"
+            type="button"
+            data-merch-url={merchUrl}
+            class="font-['Raleway'] font-bold text-lg text-white shadow-md shadow-black/50 self-center rounded-full bg-teal-300 px-36 cursor-pointer"
+        >
             I understand
         </button>
     </div>
@@ -34,16 +40,12 @@ const { title = 'Checkout Confirmation' } = Astro.props;
 
 
 <script is:inline>
-    const understandBtn = document.getElementById("understand-button")
-    //const modal = document.getElementById("confirmation-modal")
-    const overlay = document.getElementById("confirmation-overlay")
-    understandBtn.addEventListener("click", () => {
-        overlay.classList.add("hidden")
-        overlay.classList.remove("flex")
+    const understandBtn = document.getElementById("understand-button");
+    const overlay = document.getElementById("confirmation-overlay");
+
+    understandBtn?.addEventListener("click", () => {
+        overlay?.classList.add("hidden");
+        overlay?.classList.remove("flex");
+        window.location.href = understandBtn.dataset.merchUrl || "/WiCS-Website/merch";
     });
-
-
-    // btn.addEventListener("click", () => {
-    //     modal.classList.add("hidden");
-    // });
 </script>

@@ -133,24 +133,40 @@ const { total, scriptUrl = '', scriptSecret = '' } = Astro.props;
                 </label>
 
                 <p class="mb-2 text-[10px] sm:text-xs text-[#AF8081]">
-                    Please enter your preferred pickup date within 7 days
-                    of your order confirmation.
+                    Please choose your preferred weekday pickup date within the next 7 days.
                 </p>
 
                 <input
                     id="pickup-date"
                     name="pickupDate"
-                    type="text"
-                    placeholder="MM/DD/YY"
-                    class="w-full min-w-0 rounded-full bg-[#FFF5E8]
-                           font-raleway px-3 py-1.5 sm:py-2
-                           text-xs sm:text-sm text-[#944029]
-                           shadow-sm outline-none
-                           placeholder:italic
-                           placeholder:text-[#EA8996]
-                           placeholder:opacity-[.60]
-                           focus:ring-2 focus:ring-[#71C3C3]"
+                    type="hidden"
+                    value=""
                 />
+
+                <div
+                    id="pickup-calendar"
+                    class="rounded-2xl bg-[#FFF5E8] p-3 shadow-sm"
+                >
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                        <span
+                            id="pickup-calendar-month"
+                            class="font-lora text-xs font-bold text-[#944029]"
+                        ></span>
+                        <span
+                            id="pickup-date-display"
+                            class="font-raleway text-[11px] font-semibold text-[#AF8081]"
+                        >
+                            Select a date
+                        </span>
+                    </div>
+
+                    <div
+                        id="pickup-calendar-grid"
+                        class="grid grid-cols-5 gap-1.5"
+                        role="group"
+                        aria-label="Choose a weekday pickup date in the next 7 days"
+                    ></div>
+                </div>
             </div>
 
             <!-- Payment Information -->
@@ -210,6 +226,51 @@ const { total, scriptUrl = '', scriptSecret = '' } = Astro.props;
     </form>
 </section>
 
+<style>
+    :global(.pickup-day-btn) {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        padding: 8px 2px;
+        font-family: "Raleway", sans-serif;
+        background-color: #FFE8E5;
+        color: #944029;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    :global(.pickup-day-btn:hover) {
+        background-color: #FBD1CC;
+    }
+
+    :global(.pickup-day-btn.selected) {
+        background-color: #71C3C3;
+        color: #ffffff;
+        box-shadow: 0 2px 4px rgb(0 0 0 / 0.15);
+    }
+
+    :global(.pickup-day-btn .pickup-weekday) {
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1.1;
+        opacity: 0.8;
+    }
+
+    :global(.pickup-day-btn .pickup-day-num) {
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.1;
+    }
+
+    :global(#pickup-date-display.has-date) {
+        color: #71C3C3;
+    }
+</style>
+
 <script>
     import { getCart, clearCart } from '../scripts/cart';
     import { contactInfo } from '../libs/contact.js';
@@ -217,6 +278,109 @@ const { total, scriptUrl = '', scriptSecret = '' } = Astro.props;
     const form = document.getElementById('checkout-form') as HTMLFormElement | null;
     const reserveBtn = document.getElementById('reserve-button') as HTMLButtonElement | null;
     const errorEl = document.getElementById('checkout-error');
+    const pickupDateInput = document.getElementById('pickup-date') as HTMLInputElement | null;
+    const calendarMonthEl = document.getElementById('pickup-calendar-month');
+    const calendarGridEl = document.getElementById('pickup-calendar-grid');
+    const pickupDateDisplayEl = document.getElementById('pickup-date-display');
+
+    function formatPickupDate(date: Date): string {
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const dd = String(date.getDate()).padStart(2, '0');
+        const yy = String(date.getFullYear()).slice(-2);
+        return `${mm}/${dd}/${yy}`;
+    }
+
+    function clearCalendarSelection(): void {
+        if (pickupDateInput) pickupDateInput.value = '';
+        if (pickupDateDisplayEl) {
+            pickupDateDisplayEl.textContent = 'Select a date';
+            pickupDateDisplayEl.classList.remove('has-date');
+        }
+        calendarGridEl?.querySelectorAll<HTMLButtonElement>('button[data-date]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', 'false');
+            btn.classList.remove('selected');
+        });
+    }
+
+    function renderNext7DaysCalendar(): void {
+        if (!calendarGridEl) return;
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const days: Date[] = Array.from({ length: 7 }, (_, offset) => {
+            const d = new Date(today);
+            d.setDate(today.getDate() + offset);
+            return d;
+        }).filter((d) => d.getDay() !== 0 && d.getDay() !== 6);
+
+        if (calendarMonthEl) {
+            const first = days[0];
+            const last = days[days.length - 1];
+            const firstMonth = first.toLocaleDateString(undefined, { month: 'short' });
+            const lastMonth = last.toLocaleDateString(undefined, { month: 'short' });
+
+            if (first.getMonth() === last.getMonth()) {
+                calendarMonthEl.textContent = first.toLocaleDateString(undefined, {
+                    month: 'long',
+                    year: 'numeric',
+                });
+            } else if (first.getFullYear() === last.getFullYear()) {
+                calendarMonthEl.textContent = `${firstMonth} – ${lastMonth} ${last.getFullYear()}`;
+            } else {
+                calendarMonthEl.textContent = `${firstMonth} ${first.getFullYear()} – ${lastMonth} ${last.getFullYear()}`;
+            }
+        }
+
+        calendarGridEl.innerHTML = '';
+
+        days.forEach((date) => {
+            const formatted = formatPickupDate(date);
+            const weekday = date.toLocaleDateString(undefined, { weekday: 'short' });
+            const dayNum = String(date.getDate());
+            const fullLabel = date.toLocaleDateString(undefined, {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+            });
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.date = formatted;
+            btn.setAttribute('aria-label', fullLabel);
+            btn.setAttribute('aria-pressed', 'false');
+            btn.className = 'pickup-day-btn';
+
+            const weekdaySpan = document.createElement('span');
+            weekdaySpan.className = 'pickup-weekday';
+            weekdaySpan.textContent = weekday;
+
+            const daySpan = document.createElement('span');
+            daySpan.className = 'pickup-day-num';
+            daySpan.textContent = dayNum;
+
+            btn.append(weekdaySpan, daySpan);
+
+            btn.addEventListener('click', () => {
+                clearCalendarSelection();
+                btn.setAttribute('aria-pressed', 'true');
+                btn.classList.add('selected');
+
+                if (pickupDateInput) {
+                    pickupDateInput.value = formatted;
+                }
+                if (pickupDateDisplayEl) {
+                    pickupDateDisplayEl.textContent = formatted;
+                    pickupDateDisplayEl.classList.add('has-date');
+                }
+            });
+
+            calendarGridEl.appendChild(btn);
+        });
+    }
+
+    renderNext7DaysCalendar();
 
     function showError(message: string): void {
         if (!errorEl) return;
@@ -256,6 +420,11 @@ const { total, scriptUrl = '', scriptSecret = '' } = Astro.props;
             return;
         }
 
+        if (!pickupDate) {
+            showError('Please select a pickup date from the calendar.');
+            return;
+        }
+
         const order = cart.flatMap((item) =>
             Array.from({ length: item.quantity }, () => ({
                 id: item.id,
@@ -287,6 +456,7 @@ const { total, scriptUrl = '', scriptSecret = '' } = Astro.props;
 
             clearCart();
             form.reset();
+            clearCalendarSelection();
 
             const confirmationOverlay =
                 document.getElementById('confirmation-overlay');
