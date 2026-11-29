@@ -1,8 +1,6 @@
 import { parse } from "csv-parse/sync";
 import { SHEET_CSV_URL, resolveMerchImage } from "./getMerchFP.js";
 
-const DEFAULT_WEARABLE_SIZES = ["S", "M", "L", "XL"];
-
 function parsePrice(rawPrice) {
     const trimmed = String(rawPrice ?? "").trim();
     if (!trimmed) return 0;
@@ -51,7 +49,6 @@ export async function getProductDetails(productId) {
         inStock,
         limitedEdition,
         isWearable,
-        sizes: isWearable ? DEFAULT_WEARABLE_SIZES : [],
         availableUntil: String(product.date_removed ?? "").trim(),
     };
 }

@@ -9,6 +9,7 @@ import ProductInfo from '../../components/merch/ProductInfo.astro';
 import ProductRecommendations from '../../components/merch/ProductRecommendations.astro';
 import { getMerchFP } from '../../libs/getMerchFP.js';
 import { getProductDetails } from '../../libs/getProductDetails.js';
+import { getProductImages } from '../../libs/productImages.js';
 
 const B = import.meta.env.BASE_URL;
 
@@ -39,11 +40,20 @@ interface Props {
 
 const { allProducts = [] } = Astro.props;
 const selected = Astro.params.product ?? '';
-const product = await getProductDetails(selected);
+const [product, productMedia] = await Promise.all([
+    getProductDetails(selected),
+    getProductImages(selected),
+]);
 
 if (!product) {
     throw new Error(`Product not found for ID: ${selected}`);
 }
+
+const galleryImages = Array.from(
+    new Set([product.image, ...(productMedia?.images ?? [])].filter(Boolean))
+);
+const primaryImage = galleryImages[0] ?? '';
+const sizes = productMedia?.sizeOptions ?? [];
 
 const recommendations = allProducts
     .filter((item) => item.id !== product.id)
@@ -64,7 +74,8 @@ const recommendations = allProducts
         <main class="product-page">
             <section class="product-container">
                 <ProductGallery
-                    image={product.image}
+                    image={primaryImage}
+                    images={galleryImages}
                     name={product.name}
                 />
 
@@ -72,10 +83,10 @@ const recommendations = allProducts
                     id={product.id}
                     name={product.name}
                     price={product.price}
-                    image={product.image}
+                    image={primaryImage}
                     description={product.description}
                     availableUntil={product.availableUntil}
-                    sizes={product.sizes}
+                    sizes={sizes}
                     inStock={product.inStock}
                     limitedEdition={product.limitedEdition}
                     cartUrl={`${B}cart`}
