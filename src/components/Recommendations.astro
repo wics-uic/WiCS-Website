@@ -8,16 +8,17 @@ interface RecommendationItem {
   title: string;
   price: string;
   image: string;
+  href?: string;
 }
 
 interface Props {
   items?: RecommendationItem[];
 }
 
-// Retrieve merchandise from Google Sheets
-const merch = await getMerch();
+const B = import.meta.env.BASE_URL;
 
-console.log("Merch from Google Sheets:", merch);
+// Retrieve all merchandise from Google Sheets
+const merch = await getMerch();
 
 // Format products for recommendation cards
 const recommendedItems: RecommendationItem[] = merch.map((product) => ({
@@ -27,6 +28,7 @@ const recommendedItems: RecommendationItem[] = merch.map((product) => ({
     ? `$${product.merch_price.toFixed(2)}`
     : 'Price unavailable',
   image: product.merch_picture ?? logo.src,
+  href: `${B}productDetail/${encodeURIComponent(String(product.id))}`,
 }));
 
 const { items = recommendedItems } = Astro.props;
@@ -41,6 +43,7 @@ const { items = recommendedItems } = Astro.props;
         title={item.title}
         price={item.price}
         image={item.image}
+        href={item.href ?? `${B}productDetail/${encodeURIComponent(item.id)}`}
       />
     ))}
   </div>
