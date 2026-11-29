@@ -4,8 +4,8 @@ import type { ImageMetadata } from 'astro';
 interface Recommendation {
     id: string;
     name: string;
-    price: number;
-    image: ImageMetadata;
+    price: number | string;
+    image?: string | ImageMetadata | null;
 }
 
 interface Props {
@@ -15,6 +15,12 @@ interface Props {
 const { items } = Astro.props;
 
 const B = import.meta.env.BASE_URL;
+
+const toSrc = (img?: string | ImageMetadata | null): string =>
+    !img ? '' : typeof img === 'string' ? img : img.src;
+
+const formatRecPrice = (price: number | string): string =>
+    typeof price === 'number' ? `$${price.toFixed(2)}` : price;
 ---
 
 <section class="recommendations">
@@ -32,23 +38,32 @@ const B = import.meta.env.BASE_URL;
             <span>→</span>
         </a>
 
-        {items.map((item) => (
-            <a
-                href={`${B}productDetail/${item.id}`}
-                class="product-card"
-            >
-                <img
-                    src={item.image.src}
-                    alt={item.name}
-                />
+        {items.map((item) => {
+            const imgSrc = toSrc(item.image);
+            return (
+                <a
+                    href={`${B}productDetail/${encodeURIComponent(item.id)}`}
+                    class="product-card"
+                >
+                    {imgSrc ? (
+                        <img
+                            src={imgSrc}
+                            alt={item.name}
+                        />
+                    ) : (
+                        <div class="placeholder-image">
+                            No Image Available
+                        </div>
+                    )}
 
-                <h3>{item.name}</h3>
+                    <h3>{item.name}</h3>
 
-                <p>
-                    ${item.price.toFixed(2)}
-                </p>
-            </a>
-        ))}
+                    <p>
+                        {formatRecPrice(item.price)}
+                    </p>
+                </a>
+            );
+        })}
     </div>
 </section>
 
@@ -97,6 +112,26 @@ const B = import.meta.env.BASE_URL;
         border-radius: 18px;
 
         background: white;
+
+        box-shadow: 0 2px 3px rgb(0 0 0 / 0.15);
+    }
+
+    .product-card .placeholder-image {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 100%;
+        aspect-ratio: 1 / 1.23;
+
+        border-radius: 18px;
+
+        background: color-mix(in srgb, var(--color-pink-100) 70%, white);
+        color: color-mix(in srgb, var(--color-red-500) 70%, transparent);
+
+        font-family: "Raleway", sans-serif;
+        font-size: 0.9rem;
+        font-weight: 500;
 
         box-shadow: 0 2px 3px rgb(0 0 0 / 0.15);
     }

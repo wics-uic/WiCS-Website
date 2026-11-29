@@ -24,15 +24,30 @@ export const products = {
   },
 };
 
-export type ProductId = keyof typeof products;
+export type ProductId = string;
+
+export interface CartProductInfo {
+  id: ProductId;
+  name: string;
+  price: number;
+  image: string;
+  sizes?: string[];
+}
 
 export interface CartItem {
   id: ProductId;
+  name: string;
+  price: number;
+  image: string;
   size: string | null;
   quantity: number;
 }
 
 const CART_KEY = 'wics-cart';
+
+function getLegacyProduct(id: string) {
+  return products[id as keyof typeof products];
+}
 
 export function getCart(): CartItem[] {
   try {
@@ -42,23 +57,52 @@ export function getCart(): CartItem[] {
     const data: unknown = JSON.parse(saved);
     if (!Array.isArray(data)) return [];
 
-    return data.filter((item): item is CartItem => {
-      if (!item || typeof item !== 'object') return false;
+    const normalized: CartItem[] = [];
 
-      const id = item.id as ProductId;
-      const product = products[id];
+    for (const raw of data) {
+      if (!raw || typeof raw !== 'object') continue;
 
-      return Boolean(
-        product &&
-        Number.isSafeInteger(item.quantity) &&
-        item.quantity > 0 &&
-        (
-          product.sizes.length === 0
-            ? item.size === null
-            : product.sizes.includes(item.size)
-        )
-      );
-    });
+      const item = raw as Record<string, unknown>;
+      const id = typeof item.id === 'string' ? item.id.trim() : '';
+      const quantity = item.quantity;
+
+      if (!id || typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity <= 0) {
+        continue;
+      }
+
+      const legacy = getLegacyProduct(id);
+      const name =
+        typeof item.name === 'string' && item.name.trim()
+          ? item.name.trim()
+          : legacy?.name ?? '';
+      const price =
+        typeof item.price === 'number' && Number.isFinite(item.price)
+          ? item.price
+          : legacy?.price;
+      const image =
+        typeof item.image === 'string'
+          ? item.image
+          : legacy?.image ?? '';
+      const size =
+        typeof item.size === 'string' && item.size.trim()
+          ? item.size.trim()
+          : null;
+
+      if (!name || typeof price !== 'number' || !Number.isFinite(price)) {
+        continue;
+      }
+
+      normalized.push({
+        id,
+        name,
+        price,
+        image,
+        size,
+        quantity,
+      });
+    }
+
+    return normalized;
   } catch {
     return [];
   }
@@ -66,37 +110,61 @@ export function getCart(): CartItem[] {
 
 export function saveCart(cart: CartItem[]): void {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  document.dispatchEvent(new Event('wics-cart-updated'));
 }
 
 export function addToCart(
-  id: ProductId,
+  productOrId: ProductId | CartProductInfo,
   size: string | null = null
 ): void {
-  const product = products[id];
+  let id: string;
+  let name: string;
+  let price: number;
+  let image: string;
+  let sizes: string[];
 
-  if (!product) return;
+  if (typeof productOrId === 'string') {
+    const legacy = getLegacyProduct(productOrId);
+    if (!legacy) return;
+    id = productOrId;
+    name = legacy.name;
+    price = legacy.price;
+    image = legacy.image;
+    sizes = legacy.sizes;
+  } else {
+    id = productOrId.id.trim();
+    name = productOrId.name.trim();
+    price = productOrId.price;
+    image = productOrId.image ?? '';
+    sizes = productOrId.sizes ?? [];
+    if (!id || !name || !Number.isFinite(price)) return;
+  }
 
-  if (
-    product.sizes.length > 0 &&
-    !product.sizes.includes(size ?? '')
-  ) {
+  if (sizes.length > 0 && !sizes.includes(size ?? '')) {
     return;
   }
 
-  if (product.sizes.length === 0) {
-    size = null;
-  }
-
+  const normalizedSize = sizes.length === 0 ? null : size;
   const cart = getCart();
 
   const existing = cart.find(
-    item => item.id === id && item.size === size
+    (item) => item.id === id && item.size === normalizedSize
   );
 
   if (existing) {
     existing.quantity += 1;
+    existing.name = name;
+    existing.price = price;
+    existing.image = image;
   } else {
-    cart.push({ id, size, quantity: 1 });
+    cart.push({
+      id,
+      name,
+      price,
+      image,
+      size: normalizedSize,
+      quantity: 1,
+    });
   }
 
   saveCart(cart);

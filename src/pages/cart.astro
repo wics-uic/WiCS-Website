@@ -303,7 +303,6 @@ const B = import.meta.env.BASE_URL;
 <script>
   import {
     getCart,
-    products,
     changeQuantity,
     removeFromCart,
     type ProductId
@@ -311,6 +310,15 @@ const B = import.meta.env.BASE_URL;
 
   const cartContainer =
     document.getElementById('cart-items');
+
+  function escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   /* =========================
      DISPLAY CART ITEMS
@@ -338,34 +346,43 @@ const B = import.meta.env.BASE_URL;
 
       cartContainer.innerHTML = cart.map((item) => {
 
-        const product = products[item.id];
-        const lineTotal = product.price * item.quantity;
+        const lineTotal = item.price * item.quantity;
+        const safeName = escapeHtml(item.name);
+        const safeId = escapeHtml(item.id);
+        const safeSize = escapeHtml(item.size ?? '');
+        const safeImage = escapeHtml(item.image);
 
         return `
           <div
             class="cart-item bg-[#FCE1DD] p-4 rounded-2xl shadow-md grid grid-cols-[2fr_0.7fr_1fr_0.5fr] items-center gap-4 mb-4"
             style="font-family: 'Lora', serif;"
-            data-id="${item.id}"
-            data-size="${item.size ?? ''}"
+            data-id="${safeId}"
+            data-size="${safeSize}"
           >
 
             <!-- Product Image and Name -->
             <div class="flex items-center gap-4">
 
-              <img
-                src="${product.image}"
-                alt="${product.name}"
-                class="cart-product-image w-20 h-20 object-contain rounded-xl"
-              />
+              ${item.image ? `
+                <img
+                  src="${safeImage}"
+                  alt="${safeName}"
+                  class="cart-product-image w-20 h-20 object-contain rounded-xl"
+                />
+              ` : `
+                <div class="cart-product-image w-20 h-20 rounded-xl bg-[#FFD9D6] flex items-center justify-center text-[10px] text-[#9F4B38] text-center px-1">
+                  No Image
+                </div>
+              `}
 
               <div>
                 <p class="font-semibold text-sm text-[#9F4B38]">
-                  ${product.name}
+                  ${safeName}
                 </p>
 
                 ${item.size ? `
                   <p class="text-xs text-[#9F4B38]">
-                    Size: ${item.size}
+                    Size: ${safeSize}
                   </p>
                 ` : ''}
 
@@ -457,7 +474,7 @@ const B = import.meta.env.BASE_URL;
 
     const total = cart.reduce(
       (sum, item) =>
-        sum + products[item.id].price * item.quantity,
+        sum + item.price * item.quantity,
       0
     );
 

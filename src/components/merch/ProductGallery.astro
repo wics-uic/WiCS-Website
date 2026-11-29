@@ -2,48 +2,56 @@
 import type { ImageMetadata } from 'astro';
 
 interface Props {
-    image: ImageMetadata;
+    image?: string | ImageMetadata | null;
+    images?: (string | ImageMetadata)[];
     name: string;
 }
 
-const { image, name } = Astro.props;
+const { image, images = [], name } = Astro.props;
+
+const toSrc = (img?: string | ImageMetadata | null): string =>
+    !img ? '' : typeof img === 'string' ? img : img.src;
+
+const mainSrc = toSrc(image);
+const galleryImages = (
+    images.length > 0 ? images.map(toSrc) : mainSrc ? [mainSrc] : []
+).filter(Boolean);
+const primaryImage = galleryImages[0] ?? '';
 ---
 
 <div class="product-gallery">
     <div class="main-image-container">
-        <img
-            id="main-product-image"
-            src={image.src}
-            alt={name}
-            class="main-product-image"
-        />
+        {primaryImage ? (
+            <img
+                id="main-product-image"
+                src={primaryImage}
+                alt={name}
+                class="main-product-image"
+            />
+        ) : (
+            <div class="main-image-placeholder">
+                No Image Available
+            </div>
+        )}
     </div>
 
-    <div class="thumbnail-row">
-        <button
-            type="button"
-            class="thumbnail active-thumbnail"
-            data-image={image.src}
-            aria-label={`View ${name}`}
-        >
-            <img
-                src={image.src}
-                alt=""
-            />
-        </button>
-
-        <button
-            type="button"
-            class="thumbnail"
-            data-image="/WiCS-Website/ShortSleeve.png"
-            aria-label={`View alternate ${name}`}
-        >
-            <img
-                src="/WiCS-Website/ShortSleeve.png"
-                alt=""
-            />
-        </button>
-    </div>
+    {galleryImages.length > 0 && (
+        <div class="thumbnail-row">
+            {galleryImages.map((src, index) => (
+                <button
+                    type="button"
+                    class:list={['thumbnail', index === 0 && 'active-thumbnail']}
+                    data-image={src}
+                    aria-label={`View ${name} image ${index + 1}`}
+                >
+                    <img
+                        src={src}
+                        alt=""
+                    />
+                </button>
+            ))}
+        </div>
+    )}
 </div>
 
 <style>
@@ -64,6 +72,22 @@ const { image, name } = Astro.props;
         aspect-ratio: 1 / 1;
 
         object-fit: cover;
+    }
+
+    .main-image-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 100%;
+        aspect-ratio: 1 / 1;
+
+        background: color-mix(in srgb, var(--color-pink-100) 70%, white);
+        color: color-mix(in srgb, var(--color-red-500) 70%, transparent);
+
+        font-family: "Raleway", sans-serif;
+        font-size: 1.1rem;
+        font-weight: 500;
     }
 
     .thumbnail-row {

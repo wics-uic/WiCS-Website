@@ -1,6 +1,6 @@
 import { parse } from "csv-parse/sync";
 
-const SHEET_CSV_URL =
+export const SHEET_CSV_URL =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRXDjy_7F_EIXKaUX42jDb3_SbY5vlvi-cmDYEc_2p2aMfv9DX7VyQYPdpIEubE_oSJM5EcekznflmX/pub?output=csv";
 
 const merchImages = import.meta.glob(
@@ -12,7 +12,7 @@ const merchImages = import.meta.glob(
     }
 );
 
-function resolveImage(imageValue) {
+export function resolveMerchImage(imageValue) {
     const trimmed = String(imageValue ?? "").trim();
     if (!trimmed) return "";
 
@@ -107,7 +107,7 @@ export async function getMerchFP() {
             return {
                 id: String(row[idColumn] ?? "").trim(),
                 name: String(row[nameColumn] ?? "").trim(),
-                image: resolveImage(row[pictureColumn]),
+                image: resolveMerchImage(row[pictureColumn]),
                 price: formatPrice(row[priceColumn]),
                 soldOut: availableColumn !== -1 ? rawAvailable !== "true" : false,
                 dateRemoved,

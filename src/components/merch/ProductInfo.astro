@@ -1,9 +1,10 @@
 
 ---
 interface Props {
-    id: 'tshirt' | 'keychain' | 'crewneck';
+    id: string;
     name: string;
     price: number;
+    image?: string;
 
     description: string;
     availableUntil: string;
@@ -20,6 +21,7 @@ const {
     id,
     name,
     price,
+    image = '',
     description,
     availableUntil,
     sizes,
@@ -35,9 +37,13 @@ const {
     <div class="price-row">
         <h2>${price.toFixed(2)}</h2>
 
-        {inStock && (
+        {inStock ? (
             <span class="status">
                 In-stock
+            </span>
+        ) : (
+            <span class="status out-of-stock">
+                Out of stock
             </span>
         )}
 
@@ -48,13 +54,17 @@ const {
         )}
     </div>
 
-    <p class="description">
-        {description}
-    </p>
+    {description && (
+        <p class="description">
+            {description}
+        </p>
+    )}
 
-    <p class="availability">
-        Available Until: {availableUntil}
-    </p>
+    {availableUntil && (
+        <p class="availability">
+            Available Until: {availableUntil}
+        </p>
+    )}
 
     {sizes.length > 0 && (
         <div class="sizes" aria-label="Choose a size">
@@ -78,13 +88,18 @@ const {
             type="button"
             class="add-to-cart"
             data-product-id={id}
+            data-product-name={name}
+            data-product-price={String(price)}
+            data-product-image={image}
+            data-product-sizes={JSON.stringify(sizes)}
+            data-in-stock={String(inStock)}
             data-cart-url={cartUrl}
             disabled={sizes.length > 0 || !inStock}
         >
-            Add to Cart
+            {inStock ? 'Add to Cart' : 'Sold Out'}
         </button>
 
-        {sizes.length > 0 && (
+        {sizes.length > 0 && inStock && (
             <span
                 id="size-message"
                 class="size-message"
@@ -153,11 +168,15 @@ const {
         box-shadow: 0 2px 3px rgb(0 0 0 / 0.15);
     }
 
+    .status.out-of-stock {
+        background: #9ca3af;
+    }
+
     .sizes {
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
-        margin: 28px 0 24px;
+        margin: 28px 0 0;
     }
 
     .size-button {
@@ -184,6 +203,7 @@ const {
         flex-wrap: wrap;
         align-items: center;
         gap: 12px;
+        margin-top: 24px;
     }
 
     .add-to-cart {
@@ -211,11 +231,7 @@ const {
 </style>
 
 <script>
-    import {
-        addToCart,
-        products,
-        type ProductId
-    } from '../../scripts/cart';
+    import { addToCart } from '../../scripts/cart';
 
     const sizeButtons =
         document.querySelectorAll<HTMLButtonElement>(
@@ -229,6 +245,9 @@ const {
 
     const sizeMessage =
         document.getElementById('size-message');
+
+    const isInStock =
+        addToCartButton?.dataset.inStock !== 'false';
 
     let selectedSize: string | null = null;
 
@@ -247,7 +266,7 @@ const {
             selectedSize =
                 button.dataset.size ?? null;
 
-            if (addToCartButton && selectedSize) {
+            if (addToCartButton && selectedSize && isInStock) {
                 addToCartButton.disabled = false;
             }
 
@@ -260,24 +279,45 @@ const {
 
     // Handle adding the product to the cart
     addToCartButton?.addEventListener('click', () => {
+        if (!isInStock) return;
 
-        const productId =
-            addToCartButton.dataset.productId as ProductId;
+        const productId = addToCartButton.dataset.productId ?? '';
+        const name = addToCartButton.dataset.productName ?? '';
+        const price = Number(addToCartButton.dataset.productPrice ?? '0');
+        const image = addToCartButton.dataset.productImage ?? '';
 
-        const product = products[productId];
+        let sizes: string[] = [];
+        try {
+            const parsed: unknown = JSON.parse(
+                addToCartButton.dataset.productSizes ?? '[]'
+            );
+            if (Array.isArray(parsed)) {
+                sizes = parsed.filter(
+                    (value): value is string => typeof value === 'string'
+                );
+            }
+        } catch {
+            sizes = [];
+        }
 
-        if (!product) return;
+        if (!productId || !name || !Number.isFinite(price)) return;
 
-        // Clothing requires a size; keychains don't.
-        if (
-            product.sizes.length > 0 &&
-            !selectedSize
-        ) {
+        // Wearable items require a size; non-wearables don't.
+        if (sizes.length > 0 && !selectedSize) {
             return;
         }
 
         // Save the item to the shared cart storage
-        addToCart(productId, selectedSize);
+        addToCart(
+            {
+                id: productId,
+                name,
+                price,
+                image,
+                sizes,
+            },
+            selectedSize
+        );
 
         // Redirect to the cart page
         const cartUrl =

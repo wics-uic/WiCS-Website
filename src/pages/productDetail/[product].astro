@@ -7,89 +7,53 @@ import CartButton from '../../components/CartButton.astro';
 import ProductGallery from '../../components/merch/ProductGallery.astro';
 import ProductInfo from '../../components/merch/ProductInfo.astro';
 import ProductRecommendations from '../../components/merch/ProductRecommendations.astro';
-
-import tshirt from '../../assets/merch/tshirt.png';
-import keychain from '../../assets/merch/keychain.png';
-import crewneck from '../../assets/merch/crewneck.png';
+import { getMerchFP } from '../../libs/getMerchFP.js';
+import { getProductDetails } from '../../libs/getProductDetails.js';
 
 const B = import.meta.env.BASE_URL;
 
-const products = {
-    tshirt: {
-        id: 'tshirt' as const,
-        name: 'Short Sleeve T-shirt',
-        price: 15,
-        image: tshirt,
-        description:
-            "Rep WiCS in style with this cute, comfy unisex tee! Available in multiple sizes and featuring a fun WiCS design, it's the perfect way to show your support for our community.",
-        availableUntil: '10/04/2026',
-        sizes: ['S', 'M', 'L', 'XL'],
-        inStock: true,
-        limitedEdition: true,
-    },
-
-    keychain: {
-        id: 'keychain' as const,
-        name: 'WiCS Keychain',
-        price: 3,
-        image: keychain,
-        description:
-            'A simple WiCS keychain to show your support wherever you go.',
-        availableUntil: '10/04/2026',
-        sizes: [],
-        inStock: true,
-        limitedEdition: false,
-    },
-
-    crewneck: {
-        id: 'crewneck' as const,
-        name: 'Long Sleeve Crewneck',
-        price: 25,
-        image: crewneck,
-        description:
-            'Stay warm while repping WiCS with our long sleeve crewneck.',
-        availableUntil: '10/04/2026',
-        sizes: ['S', 'M', 'L', 'XL'],
-        inStock: true,
-        limitedEdition: true,
-    },
-};
-
-export function getStaticPaths() {
-    return [
-        {
-            params: {
-                product: 'tshirt',
-            },
-        },
-        {
-            params: {
-                product: 'keychain',
-            },
-        },
-        {
-            params: {
-                product: 'crewneck',
-            },
-        },
-    ];
+interface FrontPageProduct {
+    id: string;
+    name: string;
+    image: string;
+    price: string;
+    soldOut: boolean;
 }
 
-const selected = Astro.params.product ?? 'tshirt';
+export async function getStaticPaths() {
+    const allProducts: FrontPageProduct[] = await getMerchFP();
 
-const product =
-    products[selected as keyof typeof products] ??
-    products.tshirt;
+    return allProducts.map((item) => ({
+        params: {
+            product: item.id,
+        },
+        props: {
+            allProducts,
+        },
+    }));
+}
 
-const recommendations =
-    Object.values(products)
-        .filter((item) => item.id !== product.id)
-        .map((item) => ({
-            id: item.id,
-            name: item.name,
-            price: item.price,
-            image: item.image,
-        }));
+interface Props {
+    allProducts: FrontPageProduct[];
+}
+
+const { allProducts = [] } = Astro.props;
+const selected = Astro.params.product ?? '';
+const product = await getProductDetails(selected);
+
+if (!product) {
+    throw new Error(`Product not found for ID: ${selected}`);
+}
+
+const recommendations = allProducts
+    .filter((item) => item.id !== product.id)
+    .slice(0, 2)
+    .map((item) => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        image: item.image,
+    }));
 ---
 
 <Layout title={product.name}>
@@ -108,6 +72,7 @@ const recommendations =
                     id={product.id}
                     name={product.name}
                     price={product.price}
+                    image={product.image}
                     description={product.description}
                     availableUntil={product.availableUntil}
                     sizes={product.sizes}

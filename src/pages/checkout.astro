@@ -178,13 +178,13 @@ import whitecloud3 from '../assets/extra/whitecloud-3.svg';
 
 
 <script>
-    import { getCart, products } from '../scripts/cart';
+    import { getCart } from '../scripts/cart';
 
     const cart = getCart();
 
     const total = cart.reduce(
         (sum, item) =>
-            sum + products[item.id].price * item.quantity,
+            sum + item.price * item.quantity,
         0
     );
 
