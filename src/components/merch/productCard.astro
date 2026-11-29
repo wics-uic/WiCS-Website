@@ -2,7 +2,7 @@
 import type { ImageMetadata } from 'astro';
 
 interface Props {
-    image: string | ImageMetadata;
+    image?: string | ImageMetadata | null;
     name: string;
     price: string;
     href: string;
@@ -12,19 +12,27 @@ interface Props {
 const { image, name, price, href, soldOut = false} = Astro.props;
 
 const imgSrc =
-    typeof image === 'string'
-        ? image
-        : image.src;
+    !image
+        ? ''
+        : typeof image === 'string'
+            ? image
+            : image.src;
 ---
 
 <article class="w-full max-w-[362px]">
     <a href ={href} class = "block">
     <div class="relative w-full aspect-[362/447]">
-        <img
-            src={imgSrc}
-            alt={name}
-            class="w-full h-full rounded-[30px] object-cover"
-                />
+        {imgSrc ? (
+            <img
+                src={imgSrc}
+                alt={name}
+                class="w-full h-full rounded-[30px] object-cover"
+            />
+        ) : (
+            <div class="w-full h-full rounded-[30px] bg-pink-100/70 flex items-center justify-center text-red-500/70 font-raleway text-lg font-medium">
+                No Image Available
+            </div>
+        )}
     {soldOut && (
             <div class="absolute inset-0 bg-gray-500/60 flex items-center justify-center rounded-[30px]">
                 <span class="bg-[#71C3C3] text-white font-bold text-[20px] px-8 py-3.5 rounded-full shadow-xl shadow-black/40 font-raleway tracking-wider uppercase">

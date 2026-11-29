@@ -6,36 +6,11 @@ import MerchHero from '../components/MerchHero.astro';
 import ProductGrid from '../components/ProductGrid.astro';
 import ProductCard from '../components/merch/productCard.astro';
 import CartButton from '../components/CartButton.astro';
-
-import tshirtImage from '../assets/merch/tshirt.png';
-import keychainImage from '../assets/merch/keychain.png';
-import crewneckImage from '../assets/merch/crewneck.png';
+import { getMerchFP } from '../libs/getMerchFP.js';
 
 const B = import.meta.env.BASE_URL;
 
-const products = [
-    {
-        id: 'tshirt',
-        name: 'Short Sleeve T-shirt',
-        price: '$15.00',
-        image: tshirtImage,
-        soldOut: false,
-    },
-    {
-        id: 'keychain',
-        name: 'WiCS Keychain',
-        price: '$3.00',
-        image: keychainImage,
-        soldOut: false,
-    },
-    {
-        id: 'crewneck',
-        name: 'Long Sleeve Crewneck',
-        price: '$25.00',
-        image: crewneckImage,
-        soldOut: false,
-    },
-];
+const products = await getMerchFP();
 ---
 
 <Layout>
@@ -50,17 +25,23 @@ const products = [
         id="products"
         class="scroll-mt-32 px-6 py-12"
     >
-        <ProductGrid>
-            {products.map((product) => (
-                <ProductCard
-                    image={product.image}
-                    name={product.name}
-                    price={product.price}
-                    href={`${B}productDetail/${product.id}`}
-                    soldOut={product.soldOut}
-                />
-            ))}
-        </ProductGrid>
+        {products.length > 0 ? (
+            <ProductGrid>
+                {products.map((product) => (
+                    <ProductCard
+                        image={product.image}
+                        name={product.name}
+                        price={product.price}
+                        href={`${B}productDetail/${encodeURIComponent(product.id)}`}
+                        soldOut={product.soldOut}
+                    />
+                ))}
+            </ProductGrid>
+        ) : (
+            <p class="py-12 text-center font-raleway text-xl text-red-500">
+                No merchandise available right now. Check back soon!
+            </p>
+        )}
     </main>
 
     <Footer background="bg-cream-300" />

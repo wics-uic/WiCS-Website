@@ -10,6 +10,7 @@ import wics2 from '../../assets/events/wics2.png?url';
 import wics3 from '../../assets/events/wics3.png?url';
 
 import { getEvents } from "../../libs/events.js";
+import { promise } from "astro:schema";
 const { upcoming, past } = await getEvents();
 
 // const events = [
@@ -36,7 +37,35 @@ const { upcoming, past } = await getEvents();
 //   },
 // ]
 
+const products = [
+  {
+    id: 0,
+    item_name: "Sticker",
+    price: 5.0,
+  },
+  {
+    id: 1,
+    item_name: "Hoddie",
+    price: 12.99,
+  },
+  {
+    id: 2,
+    item_name: "graduation cord",
+    price: 3.99,
+  },
+]
+
 ---
+<div class="products-display">
+  {
+    products.map((e : any) => (
+      <EventCard
+        id={e.id} item_name={e.item_name} price={e.price}
+      />
+    ))
+  }
+</div>
+
 <Wave/>
 <section class="upcoming-events">
   <div class="wave-background bg-pink-50">
