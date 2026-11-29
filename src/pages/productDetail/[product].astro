@@ -56,7 +56,7 @@ const primaryImage = galleryImages[0] ?? '';
 const sizes = productMedia?.sizeOptions ?? [];
 
 const recommendations = allProducts
-    .filter((item) => item.id !== product.id)
+    .filter((item) => !item.soldOut && item.id !== product.id)
     .slice(0, 2)
     .map((item) => ({
         id: item.id,

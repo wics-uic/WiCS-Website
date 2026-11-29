@@ -7,10 +7,13 @@ import ProductGrid from '../components/ProductGrid.astro';
 import ProductCard from '../components/merch/productCard.astro';
 import CartButton from '../components/CartButton.astro';
 import { getMerchFP } from '../libs/getMerchFP.js';
+import { getPastProducts } from '../libs/getPastProducts.js';
 
 const B = import.meta.env.BASE_URL;
 
-const products = await getMerchFP();
+const allProducts = await getMerchFP();
+const availableProducts = allProducts.filter((product) => !product.soldOut);
+const pastProducts = await getPastProducts(allProducts);
 ---
 
 <Layout>
@@ -25,24 +28,47 @@ const products = await getMerchFP();
         id="products"
         class="scroll-mt-32 px-6 py-12"
     >
-        {products.length > 0 ? (
+        {availableProducts.length > 0 ? (
             <ProductGrid>
-                {products.map((product) => (
+                {availableProducts.map((product) => (
                     <ProductCard
                         image={product.image}
                         name={product.name}
                         price={product.price}
                         href={`${B}productDetail/${encodeURIComponent(product.id)}`}
-                        soldOut={product.soldOut}
+                        soldOut={false}
                     />
                 ))}
             </ProductGrid>
         ) : (
             <p class="py-12 text-center font-raleway text-xl text-red-500">
-                No merchandise available right now. Check back soon!
+                No current merchandise available right now. Check back soon!
             </p>
         )}
     </main>
+
+    {pastProducts.length > 0 && (
+        <section
+            id="past-products"
+            class="scroll-mt-32 px-6 pt-8 pb-20"
+        >
+            <h2 class="mb-12 text-center font-lora text-4xl font-bold text-[#A95C5D]">
+                Past Products
+            </h2>
+
+            <ProductGrid>
+                {pastProducts.map((product) => (
+                    <ProductCard
+                        image={product.image}
+                        name={product.name}
+                        price={product.price}
+                        href={`${B}productDetail/${encodeURIComponent(product.id)}`}
+                        soldOut={true}
+                    />
+                ))}
+            </ProductGrid>
+        </section>
+    )}
 
     <Footer background="bg-cream-300" />
 </Layout>

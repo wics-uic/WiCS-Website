@@ -80,7 +80,6 @@ export async function getMerchFP() {
     const priceColumn = headers.indexOf("merch_price");
     const idColumn = headers.indexOf("id");
     const availableColumn = headers.indexOf("is_available");
-    const dateRemovedColumn = headers.indexOf("date_removed");
 
     if (nameColumn === -1) {
         throw new Error("The published CSV needs a missing column: merch_name");
@@ -99,21 +98,19 @@ export async function getMerchFP() {
                 availableColumn !== -1
                     ? String(row[availableColumn] ?? "").trim().toLowerCase()
                     : "";
-            const dateRemoved =
-                dateRemovedColumn !== -1
-                    ? String(row[dateRemovedColumn] ?? "").trim()
-                    : "";
+            const isAvailable =
+                availableColumn !== -1 ? rawAvailable === "true" : true;
 
             return {
                 id: String(row[idColumn] ?? "").trim(),
                 name: String(row[nameColumn] ?? "").trim(),
                 image: resolveMerchImage(row[pictureColumn]),
                 price: formatPrice(row[priceColumn]),
-                soldOut: availableColumn !== -1 ? rawAvailable !== "true" : false,
-                dateRemoved,
+                isAvailable,
+                soldOut: !isAvailable,
             };
         })
-        .filter((product) => product.name !== "" && !product.dateRemoved);
+        .filter((product) => product.name !== "");
 
     const seenIDs = new Set();
     for (const product of products) {
@@ -127,6 +124,6 @@ export async function getMerchFP() {
         seenIDs.add(product.id);
     }
 
-    return products.map(({ dateRemoved, ...product }) => product);
+    return products;
 }
 
