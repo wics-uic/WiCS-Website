@@ -32,6 +32,7 @@ export interface CartProductInfo {
   price: number;
   image: string;
   sizes?: string[];
+  isWearable?: boolean;
 }
 
 export interface CartItem {
@@ -41,6 +42,7 @@ export interface CartItem {
   image: string;
   size: string | null;
   quantity: number;
+  isWearable?: boolean;
 }
 
 const CART_KEY = 'wics-cart';
@@ -88,6 +90,13 @@ export function getCart(): CartItem[] {
           ? item.size.trim()
           : null;
 
+      const isWearable =
+        typeof item.isWearable === 'boolean'
+          ? item.isWearable
+          : legacy
+            ? legacy.sizes.length > 0
+            : Boolean(size);
+
       if (!name || typeof price !== 'number' || !Number.isFinite(price)) {
         continue;
       }
@@ -99,6 +108,7 @@ export function getCart(): CartItem[] {
         image,
         size,
         quantity,
+        isWearable,
       });
     }
 
@@ -122,6 +132,7 @@ export function addToCart(
   let price: number;
   let image: string;
   let sizes: string[];
+  let isWearable: boolean;
 
   if (typeof productOrId === 'string') {
     const legacy = getLegacyProduct(productOrId);
@@ -131,12 +142,14 @@ export function addToCart(
     price = legacy.price;
     image = legacy.image;
     sizes = legacy.sizes;
+    isWearable = legacy.sizes.length > 0;
   } else {
     id = productOrId.id.trim();
     name = productOrId.name.trim();
     price = productOrId.price;
     image = productOrId.image ?? '';
     sizes = productOrId.sizes ?? [];
+    isWearable = productOrId.isWearable ?? sizes.length > 0;
     if (!id || !name || !Number.isFinite(price)) return;
   }
 
@@ -156,6 +169,7 @@ export function addToCart(
     existing.name = name;
     existing.price = price;
     existing.image = image;
+    existing.isWearable = isWearable;
   } else {
     cart.push({
       id,
@@ -164,10 +178,16 @@ export function addToCart(
       image,
       size: normalizedSize,
       quantity: 1,
+      isWearable,
     });
   }
 
   saveCart(cart);
+}
+
+export function clearCart(): void {
+  localStorage.removeItem(CART_KEY);
+  document.dispatchEvent(new Event('wics-cart-updated'));
 }
 
 export function changeQuantity(

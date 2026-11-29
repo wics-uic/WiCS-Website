@@ -10,6 +10,7 @@ interface Props {
     availableUntil: string;
 
     sizes: string[];
+    isWearable?: boolean;
 
     inStock?: boolean;
     limitedEdition?: boolean;
@@ -25,6 +26,7 @@ const {
     description,
     availableUntil,
     sizes,
+    isWearable = false,
     inStock = true,
     limitedEdition = false,
     cartUrl,
@@ -92,6 +94,7 @@ const {
             data-product-price={String(price)}
             data-product-image={image}
             data-product-sizes={JSON.stringify(sizes)}
+            data-is-wearable={String(isWearable)}
             data-in-stock={String(inStock)}
             data-cart-url={cartUrl}
             disabled={sizes.length > 0 || !inStock}
@@ -286,6 +289,7 @@ const {
         const name = addToCartButton.dataset.productName ?? '';
         const price = Number(addToCartButton.dataset.productPrice ?? '0');
         const image = addToCartButton.dataset.productImage ?? '';
+        const isWearable = addToCartButton.dataset.isWearable === 'true';
 
         let sizes: string[] = [];
         try {
@@ -316,6 +320,7 @@ const {
                 price,
                 image,
                 sizes,
+                isWearable,
             },
             selectedSize
         );
