@@ -1,29 +1,4 @@
 
-import tshirt from '../assets/merch/tshirt.png';
-import keychain from '../assets/merch/keychain.png';
-import crewneck from '../assets/merch/crewneck.png';
-
-export const products = {
-  tshirt: {
-    name: 'Short Sleeve T-shirt',
-    price: 15,
-    image: tshirt.src,
-    sizes: ['S', 'M', 'L', 'XL'],
-  },
-  keychain: {
-    name: 'WiCS Keychain',
-    price: 3,
-    image: keychain.src,
-    sizes: [] as string[],
-  },
-  crewneck: {
-    name: 'Long Sleeve Crewneck',
-    price: 25,
-    image: crewneck.src,
-    sizes: ['S', 'M', 'L', 'XL'],
-  },
-};
-
 export type ProductId = string;
 
 export interface CartProductInfo {
@@ -47,10 +22,6 @@ export interface CartItem {
 
 const CART_KEY = 'wics-cart';
 
-function getLegacyProduct(id: string) {
-  return products[id as keyof typeof products];
-}
-
 export function getCart(): CartItem[] {
   try {
     const saved = localStorage.getItem(CART_KEY);
@@ -72,30 +43,15 @@ export function getCart(): CartItem[] {
         continue;
       }
 
-      const legacy = getLegacyProduct(id);
-      const name =
-        typeof item.name === 'string' && item.name.trim()
-          ? item.name.trim()
-          : legacy?.name ?? '';
-      const price =
-        typeof item.price === 'number' && Number.isFinite(item.price)
-          ? item.price
-          : legacy?.price;
-      const image =
-        typeof item.image === 'string'
-          ? item.image
-          : legacy?.image ?? '';
+      const name = typeof item.name === 'string' ? item.name.trim() : '';
+      const price = item.price;
+      const image = typeof item.image === 'string' ? item.image : '';
       const size =
         typeof item.size === 'string' && item.size.trim()
           ? item.size.trim()
           : null;
-
       const isWearable =
-        typeof item.isWearable === 'boolean'
-          ? item.isWearable
-          : legacy
-            ? legacy.sizes.length > 0
-            : Boolean(size);
+        typeof item.isWearable === 'boolean' ? item.isWearable : Boolean(size);
 
       if (!name || typeof price !== 'number' || !Number.isFinite(price)) {
         continue;
@@ -124,34 +80,17 @@ export function saveCart(cart: CartItem[]): void {
 }
 
 export function addToCart(
-  productOrId: ProductId | CartProductInfo,
+  product: CartProductInfo,
   size: string | null = null
 ): void {
-  let id: string;
-  let name: string;
-  let price: number;
-  let image: string;
-  let sizes: string[];
-  let isWearable: boolean;
+  const id = product.id.trim();
+  const name = product.name.trim();
+  const price = product.price;
+  const image = product.image ?? '';
+  const sizes = product.sizes ?? [];
+  const isWearable = product.isWearable ?? sizes.length > 0;
 
-  if (typeof productOrId === 'string') {
-    const legacy = getLegacyProduct(productOrId);
-    if (!legacy) return;
-    id = productOrId;
-    name = legacy.name;
-    price = legacy.price;
-    image = legacy.image;
-    sizes = legacy.sizes;
-    isWearable = legacy.sizes.length > 0;
-  } else {
-    id = productOrId.id.trim();
-    name = productOrId.name.trim();
-    price = productOrId.price;
-    image = productOrId.image ?? '';
-    sizes = productOrId.sizes ?? [];
-    isWearable = productOrId.isWearable ?? sizes.length > 0;
-    if (!id || !name || !Number.isFinite(price)) return;
-  }
+  if (!id || !name || !Number.isFinite(price)) return;
 
   if (sizes.length > 0 && !sizes.includes(size ?? '')) {
     return;

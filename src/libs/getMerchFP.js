@@ -4,7 +4,7 @@ export const SHEET_CSV_URL =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRXDjy_7F_EIXKaUX42jDb3_SbY5vlvi-cmDYEc_2p2aMfv9DX7VyQYPdpIEubE_oSJM5EcekznflmX/pub?output=csv";
 
 const merchImages = import.meta.glob(
-    "/src/assets/merch/**/*.{jpg,jpeg,png,webp,svg}",
+    "/src/assets/merch/**/*.{jpg,jpeg,png,webp,avif,gif,svg,JPG,JPEG,PNG,WEBP,AVIF,GIF,SVG}",
     {
         eager: true,
         query: "?url",
@@ -16,15 +16,12 @@ export function resolveMerchImage(imageValue) {
     const trimmed = String(imageValue ?? "").trim();
     if (!trimmed) return "";
 
-    if (
-        /^(https?:)?\/\//i.test(trimmed) ||
-        trimmed.startsWith("/") ||
-        trimmed.startsWith("data:")
-    ) {
-        return trimmed;
-    }
+    const normalized = trimmed
+        .replace(/^\/+/, "")
+        .replace(/^(WiCS-Website\/)?(\.\/)?(src\/assets\/merch\/)?/i, "");
 
-    const normalized = trimmed.replace(/^(\.\/|src\/assets\/merch\/)/, "");
+    if (!normalized) return "";
+
     const directKey = `/src/assets/merch/${normalized}`;
     if (typeof merchImages[directKey] === "string") {
         return merchImages[directKey];
@@ -37,6 +34,18 @@ export function resolveMerchImage(imageValue) {
             typeof url === "string"
         ) {
             return url;
+        }
+    }
+
+    // Fallback: match by filename without extension (e.g. "whiteshirt" -> "whiteshirt.png")
+    const hasExtension = /\.[^/.]+$/.test(lowerNormalized);
+    if (!hasExtension) {
+        for (const [path, url] of Object.entries(merchImages)) {
+            const filename = path.split("/").pop()?.toLowerCase() ?? "";
+            const stem = filename.replace(/\.[^/.]+$/, "");
+            if (stem === lowerNormalized && typeof url === "string") {
+                return url;
+            }
         }
     }
 
